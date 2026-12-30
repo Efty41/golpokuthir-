@@ -6392,6 +6392,7 @@ function newInRound(aid){const st=state,id=String(st.gkReadItemId),a=(st.authors
  read.push(part);all2[k]=read.length>=total?[]:read;gkSet('gkRounds',JSON.stringify(all2));return true}
 function chars(){const c=state.gkReadContext||{},id=String(state.gkReadItemId),a=(state.authors||[]).find(x=>String(x.id)===String(c.authorId));
  const w=(a?a.works||[]:[...state.books,...state.stories]).find(x=>String(x.id)===id)||{},seen={};
+ chars.own=(w.characters||[]).map(x=>x&&x.name);
  return [...(w.characters||[]),...(a&&a.characters||[]),...(state.characters||[])].filter(x=>x&&x.name&&!seen[x.name]&&(seen[x.name]=1))}
 function voiceFor(c,i){if(pick[c.name]!=null)return +pick[c.name];if(c.voice!=null)return +c.voice;const r=String(c.role||'').toLowerCase();if(/villain|ভিলেন|খলনায়ক/.test(r))return 12;if(/heroine|নায়িকা/.test(r))return 11;if(/hero|নায়ক/.test(r))return 10;const g=String(c.gender||'').toLowerCase();
  const f=/female|woman|girl|নারী|মেয়ে|মহিলা/.test(g),list=f?[1,2,3]:/male|man|boy|পুরুষ|ছেলে/.test(g)?[4,5,6]:[1,4,2,5];return list[i%list.length]}
@@ -6405,30 +6406,32 @@ function parts(text,cs){const KIN={'মা':1,'আম্মু':1,'দিদি'
  const find=(t,sfx=['','র','ের','কে'],extra={})=>{const w=words(t);let best=null,at=-1;
   [...Object.keys(who),...Object.keys(extra)].forEach(n=>sfx.forEach(x=>{const p=w.lastIndexOf(' '+n+x+' ');if(p>at){at=p;best=n}}));return best};
  const voice=n=>who[n]?who[n]():GEN[n];
- const letter={};lines.forEach((l,i)=>{if(!/^\S+( \S+){0,2},$/.test(l))return;
+ const letter={},sign={};lines.forEach((l,i)=>{if(!/^\S+( \S+){0,2},$/.test(l))return;
   for(let j=i+1;j<lines.length&&j<i+60;j++){if(!/^[—–-]/.test(lines[j]))continue;
    const sig=lines[j].replace(/^[—–-]+\s*/,''),n=sig.split(' ').length<=4&&!/[?,]/.test(sig)&&find(sig,['']);
-   if(n)for(let k=i;k<=j;k++)letter[k]=voice(n);break}});
- let cur=null,prev=null,hint=null,fresh=true;const out=[];
+   if(n)for(let k=i;k<=j;k++){letter[k]=voice(n);sign[k]=n}break}});
+ let cur=null,prev=null,hint=null,fresh=true,hintName=null;const out=[],named={};
  const set=v=>{if(v!==cur){prev=cur;cur=v}return v};
  const other=()=>prev!=null&&prev!==cur?prev:cur===1?4:1;
- const narr=t=>{out.push([t,0]);const n=find(t,[''],GEN);hint=n?voice(n):null;fresh=true};
+ const narr=t=>{out.push([t,0]);const n=find(t,[''],GEN);hint=n?voice(n):null;hintName=n;fresh=true};
  const dash=t=>{let listener=null,v=fresh?(hint!=null?hint:cur!=null?other():1):other();
   const m=t.match(/^\s*([^\s,]+),|,\s*([^\s,?।!]+)[?।!]*$/),k=m&&KIN[m[1]||m[2]];
   if(k&&fresh&&hint!=null&&v>=4&&v<=6&&k>=4&&k<=6){listener=v;v=cur!=null&&cur!==v?cur:1}
-  out.push([t,set(v)]);if(listener!=null)prev=listener;fresh=false;hint=null};
+  out.push([t,set(v),fresh&&v===hint?hintName:null]);if(listener!=null)prev=listener;fresh=false;hint=null};
  lines.forEach((line,i)=>{
-  if(letter[i]!=null){out.push([line.replace(/^[—–-]+\s*/,''),letter[i]]);fresh=true;hint=null;return}
+  if(letter[i]!=null){out.push([line.replace(/^[—–-]+\s*/,''),letter[i],sign[i]]);fresh=true;hint=null;return}
   const m=line.match(/^([^:“"]{1,30}?)\s*[:：]\s*(.+)$/),n=m&&find(m[1]);
-  if(n&&m[1]!=='প্রাপক'&&m[1]!=='ঠিকানা'){out.push([m[2],set(voice(n))]);fresh=false;return}
+  if(n&&m[1]!=='প্রাপক'&&m[1]!=='ঠিকানা'){out.push([m[2],set(voice(n)),n]);fresh=false;return}
   const bits=line.split(/(“[^”]+”|"[^"]+")/).filter(t=>t.trim()),talk=t=>/^[“"]/.test(t);
   if(bits.some(talk)){const tag=find(bits.filter(t=>!talk(t)).join(' '),undefined,GEN),v=set(tag?voice(tag):cur!=null?cur:1);
-   bits.forEach(t=>out.push([t,talk(t)?v:0]));fresh=false;return}
+   bits.forEach(t=>out.push([t,talk(t)?v:0,talk(t)?tag:null]));fresh=false;return}
   const inl=line.match(/^(.*(?:বলল|বললেন|বলে),?)\s*[—–]\s*(.+)$/);
   if(inl){narr(inl[1]);dash(inl[2])}
   else if(/^[—–-]/.test(line))dash(line.slice(1).trim());
   else narr(line)});
- return out.flatMap(([t,v])=>(t.match(/[^।.!?]+[।.!?”"]*/g)||[t]).map(x=>[x,v]))}
+ const label=(v,n)=>{if(!v)return V[0][0];if(n){named[v]=n;return n}if(named[v])return named[v];
+  let m=cs.filter((c,i)=>voiceFor(c,i)===v);const own=m.filter(c=>(chars.own||[]).includes(c.name));if(own.length)m=own;return m.length===1?m[0].name:V[v][0]};
+ return out.flatMap(([t,v,n])=>{const who_=label(v,n);return(t.match(/[^।.!?]+[।.!?”"]*/g)||[t]).map(x=>[x,v,who_])})}
 let pos=0,playing=false,tick=0,since=0,paint=()=>{};
 const halt=()=>{stop();clearInterval(tick);playing=false};
 let mem={};try{mem=JSON.parse(localStorage.getItem('gkDur')||'{}')}catch(e){}
@@ -6468,13 +6471,19 @@ function bar(art,words){const cs=chars(),d=document.createElement('div');d.id='g
  row.append(document.createElement('i'));
  pos=0;paint=(q,done)=>{if(!q.length)return;const before=total(q.slice(0,pos)),inLine=playing&&since?(Date.now()-since)/1000:0;
   const all=Math.max(1,Math.round(total(q)+Math.max(0,inLine-secs(q[pos])))),at=done?all:Math.min(all,Math.floor(before+inLine));
-  range.max=all;range.value=at;now.textContent=clock(at);end.textContent=clock(all);const icon=playing?I.pause:I.play;if(play.dataset.on!==String(playing)){play.dataset.on=String(playing);play.innerHTML=icon}line.textContent=V[q[pos][1]][0]+': '+q[pos][0].trim()};
+  range.max=all;range.value=at;now.textContent=clock(at);end.textContent=clock(all);const icon=playing?I.pause:I.play;if(play.dataset.on!==String(playing)){play.dataset.on=String(playing);play.innerHTML=icon}line.textContent=q[pos][2]+': '+q[pos][0].trim()};
  range.onchange=()=>{const q=fresh();let t=+range.value,n=0;while(n<q.length-1&&t>=secs(q[n]))t-=secs(q[n++]);go(n)};
  paint(fresh());
  if(cs.length){const det=document.createElement('details');det.style.marginTop='12px';det.innerHTML='<summary style="font-weight:700">চরিত্রের কণ্ঠ</summary>';
   cs.forEach((c,i)=>{const l=document.createElement('div');l.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px';l.append(c.name);
    const b=document.createElement('button');b.type='button';b.className='btn ghost small';b.style.minWidth='130px';b.textContent=V[voiceFor(c,i)][0]+' ▾';
    b.onclick=()=>sheet(voiceFor(c,i),n=>{pick[c.name]=n;try{localStorage.setItem('gkVoices',JSON.stringify(pick))}catch(e){}b.textContent=V[n][0]+' ▾';halt();paint(fresh())});l.append(b);det.append(l)});d.append(det)}
+ const title=head.textContent;let open=false;try{open=localStorage.getItem('gkListenOpen')==='1'}catch(e){}
+ const show=()=>{[...d.children].forEach(x=>{if(x!==head)open?x.style.removeProperty('display'):x.style.setProperty('display','none','important')});
+  head.textContent='🎧 '+title+(open?' ▴':' ▾');head.setAttribute('aria-expanded',open);if(open)head.style.removeProperty('margin');else head.style.setProperty('margin','0','important')};
+ head.setAttribute('role','button');head.tabIndex=0;head.style.cursor='pointer';
+ head.onclick=()=>{open=!open;try{localStorage.setItem('gkListenOpen',open?'1':'0')}catch(e){}if(!open&&playing){halt();paint(fresh())}show()};
+ head.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();head.click()}};show();
  host.after(d)}
 window.gkDurKnown=t=>{const q=parts(t,chars());return q.length&&q.every(x=>mem[hk(x)])?clock(Math.max(1,Math.round(total(q)))):''};
 window.gkDurText=t=>clock(Math.max(1,Math.round(total(parts(t,chars())))));
