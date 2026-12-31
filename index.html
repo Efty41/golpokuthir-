@@ -6019,20 +6019,6 @@ const read=()=>{try{return JSON.parse(gkGet('gkCatCovers')||'{}')}catch(e){retur
 window.gkCatCovers=read;
 const put=(k,v)=>gkSet(k,JSON.stringify(v));
 const el=(t,p={})=>Object.assign(document.createElement(t),p);
-function addSelect(){
- const g=document.querySelector('#newGenre,#storyGenre,#editGenre,#gkamBookGenre');
- if(!g||document.getElementById('gkCat'))return;
- const inp=el('input',{type:'hidden',id:'gkCat'});
- if(g.id==='editGenre')inp.value=state.current?.gkCategory||'';
- if(g.id==='gkamBookGenre'){const t=document.getElementById('gkamBookTitle')?.value;
-  inp.value=(state.authors||[]).flatMap(a=>a.works||[]).find(w=>w.title===t)?.gkCategory||''}
- const box=el('div',{className:'field'}),chips=el('div',{className:'gkc-chips'});chips.setAttribute('data-no-translate','');
- gkCatList().forEach(([k])=>{const c=el('button',{type:'button'});c.dataset.k=k;c.setAttribute('aria-pressed',inp.value===k);
-  c.append(el('img',{src:gkCatArt(k),alt:''}),el('span',{textContent:k}));
-  c.onclick=()=>{inp.value=inp.value===k?'':k;chips.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===inp.value))};chips.append(c)});
- box.append(el('label',{textContent:'Category'}),chips,inp);
- (g.closest('.field')||g).before(box);
-}
 function save(k,v){const all=read();if(v)all[k]=v;else delete all[k];
  try{gkSet('gkCatCovers',JSON.stringify(all))}catch(e){toast('Image save hoyni. Storage full hote pare.')}}
 function upload(file,done){const img=new Image(),url=URL.createObjectURL(file);
@@ -6090,8 +6076,8 @@ function form(old){
    put('gkCatOff',[...gkCatStore('gkCatOff'),old]);save(old,'');manage()});body.push(del)}
  screen(old?'Edit category':'New category','Categories',manage,...body);
 }
-new MutationObserver(()=>{addSelect();addSettings()}).observe(document.body,{childList:true,subtree:true});
-addSelect();addSettings();
+new MutationObserver(()=>{addSettings()}).observe(document.body,{childList:true,subtree:true});
+addSettings();
 })();
 </script>
 <style id="gk-poem-css">
@@ -7350,49 +7336,69 @@ document.addEventListener('beforeinput',gkFast,true);
  const img=x=>x&&(x.cover||x.coverImage);
  const $id=i=>document.getElementById(i);
  function paint(){
-  document.querySelectorAll('.home-cover,.item-card .cover:not(.has-cover)').forEach(c=>{
-   if(c.dataset.gkImg)return;
-   const card=c.closest('.item-card,.home-mini-card')||c;
+  document.querySelectorAll('.home-cover,.item-card .cover:not(.has-cover),.home-feature-art,.home-feature-cover,.dashboard-recent-cover,.gkbp-cover,.gk-rfx-art').forEach(c=>{
+   if(c.dataset.gkImg||c.querySelector('img'))return;
+   const card=c.closest('.item-card,.home-mini-card,.home-feature-slide')||c;
    const ids=[card,...card.querySelectorAll('[onclick]')].flatMap(e=>(e.getAttribute('onclick')||'').match(/'[^']*'/g)||[]).map(q=>q.slice(1,-1));
    const code=card.querySelector('[data-gk-code]')?.dataset.gkCode;
-   const title=(card.querySelector('b')?.textContent||'').trim();
+   const title=(card.querySelector('b,h2,h3')?.textContent||'').trim();
    const item=all().find(x=>ids.includes(String(x.id)))||all().find(x=>code&&x.code===code)||all().find(x=>x.title===title&&img(x));
    if(!img(item))return;
    c.dataset.gkImg='1';c.classList.add('has-cover');
    c.style.backgroundImage='url("'+img(item)+'")';c.style.backgroundSize='cover';c.style.backgroundPosition='center';
+   if(c.classList.contains('home-feature-art'))[...c.children].forEach(n=>n.style.visibility='hidden');
   });
  }
  const titleInput=box=>[...box.querySelectorAll('input[id]')].find(i=>/Title/i.test(i.id));
+ function chips(box){
+  const inp=box.querySelector('input[type=hidden]'),wrap=box.querySelector('.gkc-chips'),list=(window.gkCatList?.()||[]).map(x=>x[0]);
+  const sig=JSON.stringify(list.map(k=>[k,window.gkCatArt?.(k)]));
+  if(wrap.gkSig===sig)return;wrap.gkSig=sig;
+  wrap.replaceChildren(...list.map(k=>{const c=document.createElement('button');c.type='button';c.dataset.k=k;
+   c.setAttribute('aria-pressed',inp.value===k);
+   const i=document.createElement('img');i.src=window.gkCatArt?.(k)||'';i.alt='';
+   const n=document.createElement('span');n.textContent=k;c.append(i,n);
+   c.onclick=()=>{inp.value=inp.value===k?'':k;box.dataset.touched='1';wrap.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===inp.value))};
+   return c}));
+ }
+ function current(title){
+  const m=all().filter(x=>x.title===title);
+  return m.find(x=>x===state.current||x.id===state.currentSeriesStoryId||x.id===state.currentStandaloneStoryId)||m[0]||null;
+ }
  function forms(){
   document.querySelectorAll('input[id*="Genre"]').forEach(g=>{
+   if(/chapter|^gkc/i.test(g.id))return;
    const field=g.closest('.field')||g.parentElement,box=field.parentElement,t=titleInput(box);
-   if(!t||box.querySelector('.gk-cat-field'))return;
-   const item=t.value?all().find(x=>x.title===t.value.trim()):null;
-   const d=document.createElement('div');d.className='field gk-cat-field';
-   d.innerHTML='<label>Category</label><select class="search" style="width:100%"><option value="">Category বেছে নিন</option></select>';
-   const sel=d.querySelector('select');
-   (window.gkCatList?.()||[]).forEach(([k,l])=>sel.add(new Option(l||k,k)));
-   sel.value=item?.category||'';field.after(d);
-   const banner=box.querySelector('input[type=file][id*="Banner"]');
-   if(banner&&!box.querySelector('input[type=file][id*="Cover"]')){
-    const c=document.createElement('div');c.className='field';
-    c.innerHTML='<label>Cover Image (portrait 2:3)</label><input id="gkExtraCover" type="file" accept="image/*">';
-    (banner.closest('.field')||banner).before(c);
+   if(!t)return;
+   let d=box.querySelector('.gk-cat-field');
+   if(!d){
+    const item=t.value?current(t.value.trim()):null;
+    d=document.createElement('div');d.className='field gk-cat-field';d.gkItem=item;
+    d.innerHTML='<label>Category</label><div class="gkc-chips" data-no-translate></div><input type="hidden" id="gkCat">';
+    d.querySelector('input').value=item?.gkCategory||item?.category||'';
+    field.before(d);
+    const banner=box.querySelector('input[type=file][id*="Banner"]');
+    if(banner&&!box.querySelector('input[type=file][id*="Cover"]')){
+     const c=document.createElement('div');c.className='field';
+     c.innerHTML='<label>Cover Image (portrait 2:3)</label><input id="gkExtraCover" type="file" accept="image/*">';
+     (banner.closest('.field')||banner).before(c);
+    }
    }
+   chips(d);
   });
  }
  document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button');
-  if(!b||!/save|update|create|সেভ|সংরক্ষণ/i.test(b.textContent))return;
+  if(!b||b.closest('.gkc-chips')||!/save|update|create|add|সেভ|সংরক্ষণ|তৈরি|যোগ/i.test(b.textContent))return;
   const d=[...document.querySelectorAll('.gk-cat-field')].find(x=>x.getClientRects().length);if(!d)return;
   const t=titleInput(d.parentElement),title=t&&t.value.trim();if(!title)return;
-  const cat=d.querySelector('select').value,since=new Date(Date.now()-1000).toISOString();
+  const cat=d.querySelector('input[type=hidden]').value,touched=d.dataset.touched,old=d.gkItem,before=new Set(all());
   const cover=$id('gkExtraCover')?.files[0]?gkReadCoverUpload('gkExtraCover'):Promise.resolve('');
   let tries=0;
   const apply=async()=>{
-   const item=all().find(x=>x.title===title&&String(x.updatedAt||x.createdAt||'')>=since);
+   const item=old?(old.title===title?old:null):all().find(x=>!before.has(x)&&x.title===title);
    if(!item){if(++tries<20)setTimeout(apply,250);return}
-   if(cat)item.category=cat;
+   if(cat||touched){item.gkCategory=cat;item.category=cat}
    const c=await cover;if(c){item.cover=c;item.coverImage=c}
    persistAppData();if(c)render();
   };
