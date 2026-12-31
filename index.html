@@ -7336,6 +7336,72 @@ document.addEventListener('beforeinput',gkFast,true);
  };
 })();
 </script>
+<style>html.gk-on-home #pageContent [data-gk-code]::after{content:none!important;display:none!important}</style>
+<script id="gk-home-no-id">
+(()=>{
+ const host=document.getElementById('pageContent');if(!host)return;
+ const mark=()=>document.documentElement.classList.toggle('gk-on-home',typeof state!=='undefined'&&state.page==='Home');
+ new MutationObserver(mark).observe(host,{childList:true,subtree:true});mark();
+})();
+</script>
+<script id="gk-cover-category">
+(()=>{
+ const all=()=>[...(state.books||[]),...(state.stories||[]),...(state.authors||[]).flatMap(a=>a.works||[])];
+ const img=x=>x&&(x.cover||x.coverImage);
+ const $id=i=>document.getElementById(i);
+ function paint(){
+  document.querySelectorAll('.home-cover,.item-card .cover:not(.has-cover)').forEach(c=>{
+   if(c.dataset.gkImg)return;
+   const card=c.closest('.item-card,.home-mini-card')||c;
+   const ids=[card,...card.querySelectorAll('[onclick]')].flatMap(e=>(e.getAttribute('onclick')||'').match(/'[^']*'/g)||[]).map(q=>q.slice(1,-1));
+   const code=card.querySelector('[data-gk-code]')?.dataset.gkCode;
+   const title=(card.querySelector('b')?.textContent||'').trim();
+   const item=all().find(x=>ids.includes(String(x.id)))||all().find(x=>code&&x.code===code)||all().find(x=>x.title===title&&img(x));
+   if(!img(item))return;
+   c.dataset.gkImg='1';c.classList.add('has-cover');
+   c.style.backgroundImage='url("'+img(item)+'")';c.style.backgroundSize='cover';c.style.backgroundPosition='center';
+  });
+ }
+ const titleInput=box=>[...box.querySelectorAll('input[id]')].find(i=>/Title/i.test(i.id));
+ function forms(){
+  document.querySelectorAll('input[id*="Genre"]').forEach(g=>{
+   const field=g.closest('.field')||g.parentElement,box=field.parentElement,t=titleInput(box);
+   if(!t||box.querySelector('.gk-cat-field'))return;
+   const item=t.value?all().find(x=>x.title===t.value.trim()):null;
+   const d=document.createElement('div');d.className='field gk-cat-field';
+   d.innerHTML='<label>Category</label><select class="search" style="width:100%"><option value="">Category বেছে নিন</option></select>';
+   const sel=d.querySelector('select');
+   (window.gkCatList?.()||[]).forEach(([k,l])=>sel.add(new Option(l||k,k)));
+   sel.value=item?.category||'';field.after(d);
+   const banner=box.querySelector('input[type=file][id*="Banner"]');
+   if(banner&&!box.querySelector('input[type=file][id*="Cover"]')){
+    const c=document.createElement('div');c.className='field';
+    c.innerHTML='<label>Cover Image (portrait 2:3)</label><input id="gkExtraCover" type="file" accept="image/*">';
+    (banner.closest('.field')||banner).before(c);
+   }
+  });
+ }
+ document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button');
+  if(!b||!/save|update|create|সেভ|সংরক্ষণ/i.test(b.textContent))return;
+  const d=[...document.querySelectorAll('.gk-cat-field')].find(x=>x.getClientRects().length);if(!d)return;
+  const t=titleInput(d.parentElement),title=t&&t.value.trim();if(!title)return;
+  const cat=d.querySelector('select').value,since=new Date(Date.now()-1000).toISOString();
+  const cover=$id('gkExtraCover')?.files[0]?gkReadCoverUpload('gkExtraCover'):Promise.resolve('');
+  let tries=0;
+  const apply=async()=>{
+   const item=all().find(x=>x.title===title&&String(x.updatedAt||x.createdAt||'')>=since);
+   if(!item){if(++tries<20)setTimeout(apply,250);return}
+   if(cat)item.category=cat;
+   const c=await cover;if(c){item.cover=c;item.coverImage=c}
+   persistAppData();if(c)render();
+  };
+  setTimeout(apply,200);
+ },true);
+ let timer;const run=()=>{clearTimeout(timer);timer=setTimeout(()=>{forms();paint()},120)};
+ new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
+})();
+</script>
 </body>
 <script id="gk-stepwise-page-history-v5">
 (function(){
