@@ -3096,12 +3096,12 @@ input,select,textarea{max-width:100%;font:inherit}
  window.gkOpenCardPicker=function(){const opts=['Character Profile Card','Item Card','Skill Information Card','Inventory Card','Achievement Card','World Information Card','Quest Progress Card','Sect Information Card','Reward Selection Card','World Ranking Card','Magical Beast Card','Celestial Treasure Card','Custom Card'];const icons=['♙','💊','⚡','🎒','🏆','🌍','📜','🏯','🎁','👑','🐉','💎','✦'];modal('<h2>Insert Story Card</h2><p>Choose a template. Inserted cards can be edited and recolored.</p><div class="gk-card-picker-grid">'+opts.map((x,i)=>'<button class="tool-card" onclick="gkInsertRichCard('+JSON.stringify(x)+');closeModal()"><span class="emoji">'+icons[i]+'</span><h3>'+esc(x)+'</h3><p>Insert card</p></button>').join('')+'</div>')};
  const baseEditor=window.editorPage;if(typeof baseEditor==='function')window.editorPage=function(){let h=baseEditor();h=h.replace('<div class="toolbar">','<div class="toolbar"><div class="gk-mega-tools"><b style="font-size:12px;color:var(--muted)">COLOR</b><label>A <input type="color" value="#8b5cf6" onchange="gkRichColor(\'text\',this.value)"></label><label>▰ <input type="color" value="#fff0a6" onchange="gkRichColor(\'highlight\',this.value)"></label><select onchange="gkApplyRichFormat(\'fontName\',this.value)"><option>Georgia</option><option>Arial</option><option>Times New Roman</option><option>Verdana</option></select><select onchange="gkApplyRichFormat(\'fontSize\',this.value)"><option value="3">Normal</option><option value="4">Large</option><option value="5">Extra Large</option><option value="6">Huge</option></select><button onclick="gkOpenCardPicker()">＋ Insert Card</button></div>');h=h.replace('<button class="btn ghost small" onclick="insertStoryCard(\'Custom Card\')">Custom Card</button>','<button class="btn ghost small" onclick="gkOpenCardPicker()">All Card Templates</button>');return h};
  window.saveEditor=function(showMessage=true){if(!state.current)return;const title=$('#editorTitle')?.value||'',content=$('#editorText')?.innerHTML??'';if(state.currentChapterIndex!==null&&state.current.chapters?.[state.currentChapterIndex]){state.current.chapters[state.currentChapterIndex].title=title||state.current.chapters[state.currentChapterIndex].title;state.current.chapters[state.currentChapterIndex].content=content}else{state.current.title=title||state.current.title;state.current.content=content}persistAppData();if(showMessage)toast('Draft and card layouts saved on this device')};
- window.countWords=function(){const e=$('#editorText');if(!e)return;const t=e.innerText||'';$('#wordCount').textContent=t.trim()?t.trim().split(/\s+/).length:0;const c=$('#charCount');if(c)c.textContent=t.length};
+ window.countWords=function(){clearTimeout(window.__gkWC);window.__gkWC=setTimeout(()=>{const e=$('#editorText');if(!e)return;const t=e.innerText||'';$('#wordCount').textContent=t.trim()?t.trim().split(/\s+/).length:0;const c=$('#charCount');if(c)c.textContent=t.length},300)};
  window.readerPage=function(){const i=state.current||{title:'Reading Preview',content:''},c=state.currentChapterIndex!==null?(i.chapters||[])[state.currentChapterIndex]:null,body=c?c.content:(i.content||'');return '<div class="reader"><div class="row"><button class="btn ghost small" onclick="state.page=\'Book Details\';render()">← Back to Details</button></div><h1>'+esc(i.title)+'</h1>'+(c?'<h2 style="text-align:center">'+esc(c.title)+'</h2>':'')+'<article class="gk-reader-rich">'+(typeof safeStoryHTML==='function'?safeStoryHTML(body):esc(body))+'</article></div>'};
  const baseAuthorProfile=window.__authorProfilePage;if(typeof baseAuthorProfile==='function')window.__authorProfilePage=function(){let h=baseAuthorProfile();return h.replace(/<button class="btn ghost small" onclick="__deleteAuthorWork\('([^']+)',(\d+)\)">Remove<\/button>/g,(m,id,n)=>'<div class="row"><button class="btn small" onclick="__authorOpenWorkEditor(\''+id+'\','+n+')">✎ Open Writing Studio</button><button class="btn ghost small" onclick="__deleteAuthorWork(\''+id+'\','+n+')">Remove</button></div>')};
  window.__authorOpenWorkEditor=function(authorId,index){const a=__authorById(authorId),w=a?.works?.[Number(index)];if(!a||!w)return;window.__authorDraft={authorId,index:Number(index)};const ov=document.createElement('div');ov.className='gk-author-writing';ov.id='gkAuthorWritingOverlay';ov.innerHTML='<div class="gk-author-writing-inner"><div class="row" style="justify-content:space-between;margin-bottom:14px"><div><div class="eyebrow">AUTHOR WRITING STUDIO</div><h1 style="margin:3px 0">'+esc(w.title)+'</h1><p class="muted">'+esc(a.name)+' · Author workspace</p></div><div class="row"><button class="btn ghost" onclick="__authorCloseWorkEditor()">Close</button><button class="btn" onclick="__authorSaveDraft(true)">Save Writing</button></div></div><div class="panel"><div class="gk-mega-tools"><button onclick="gkApplyRichFormat(\'bold\')"><b>B</b></button><button onclick="gkApplyRichFormat(\'italic\')"><i>I</i></button><button onclick="gkApplyRichFormat(\'underline\')"><u>U</u></button><button onclick="gkApplyRichFormat(\'strikeThrough\')"><s>S</s></button><button onclick="gkApplyRichFormat(\'insertUnorderedList\')">• List</button><button onclick="gkApplyRichFormat(\'insertOrderedList\')">1. List</button><button onclick="gkApplyRichFormat(\'justifyCenter\')">Center</button><label>A <input type="color" value="#8b5cf6" onchange="gkRichColor(\'text\',this.value)"></label><label>▰ <input type="color" value="#fff0a6" onchange="gkRichColor(\'highlight\',this.value)"></label><select onchange="gkApplyRichFormat(\'fontName\',this.value)"><option>Georgia</option><option>Arial</option><option>Times New Roman</option></select><button onclick="gkOpenCardPicker()">＋ Insert Card</button></div><div id="authorWorkCanvas" class="rich-canvas" contenteditable="true" spellcheck="true" data-placeholder="Start writing this author’s work…">'+(typeof safeStoryHTML==='function'?safeStoryHTML(w.content||''):esc(w.content||''))+'</div><div class="row" style="justify-content:space-between;margin-top:12px"><small class="muted">Formatting, colors and cards are saved with this author work.</small><small id="authorWordCount" class="muted"></small></div></div></div>';document.body.appendChild(ov);$('#authorWorkCanvas').addEventListener('input',()=>{const t=$('#authorWorkCanvas').innerText||'';$('#authorWordCount').textContent=t.trim().split(/\s+/).filter(Boolean).length+' words';window.__authorSaveDraft(false)})};
  window.__authorSaveDraft=function(show){const d=window.__authorDraft;if(!d)return;const a=__authorById(d.authorId),w=a?.works?.[d.index];if(!w)return;w.content=$('#authorWorkCanvas')?.innerHTML||'';w.updatedAt=new Date().toISOString();persistAppData();if(show)toast('Author writing saved on this device')};window.__authorCloseWorkEditor=function(){window.__authorSaveDraft(false);$('#gkAuthorWritingOverlay')?.remove();window.__authorDraft=null;render()};
- document.addEventListener('input',e=>{if(e.target?.id==='editorText'){window.countWords();window.saveEditor(false)}});
+ document.addEventListener('input',e=>{const el=e.target;if(el?.id==='editorText'){clearTimeout(window.__gkPT);window.__gkPT=setTimeout(()=>{if(el.isConnected){window.countWords();window.saveEditor(false)}},300)}});
  const legacy=window.insertStoryCard;window.insertStoryCard=function(type){if(['Custom Card','Quest Card','System Information Card'].includes(type)){window.gkInsertRichCard(type==='Quest Card'?'Quest Progress Card':type==='System Information Card'?'World Information Card':'Custom Card');return}if(legacy)legacy(type)};
 })();
 
@@ -3604,7 +3604,8 @@ input,select,textarea{max-width:100%;font:inherit}
     const raw=textOf(el), trimmed=raw.trim();
     return {words:trimmed?trimmed.split(/\s+/u).length:0,chars:Array.from(raw).length};
   }
-  function update(el){
+  function update(el){clearTimeout(el.__gkU);el.__gkU=setTimeout(()=>count(el),300)}
+  function count(el){
     const v=values(el), row=el.__gkCountRow;
     if(row){
       const w=row.querySelector('[data-gk-word-count]');
@@ -6907,7 +6908,21 @@ html body .gk-ob-pick input[type=file]{position:absolute;inset:0;width:100%;heig
   let note=el.nextElementSibling?.classList.contains('gk-season-warn')?el.nextElementSibling:null;
   if(!found){note?.remove();el.removeAttribute('aria-invalid');return null}
   if(!note){note=document.createElement('small');note.className='gk-season-warn';note.setAttribute('role','alert');note.style.cssText='display:block;color:#c0392b;font-weight:700;margin:6px 0;font-size:13px';el.after(note)}
-  note.textContent='⚠ '+message(season,found);el.setAttribute('aria-invalid','true');
+  note.textContent='⚠ '+message(season,found);
+   let pos=0,count=0;const multi=el.tagName==='TEXTAREA';
+   el.value.split('\n').forEach((line,ln)=>{
+    let w=0;
+    for(const m of line.matchAll(/[\u0980-\u09ffa-zA-Z\u200c\u200d]+/g)){
+     w++;if(!wrong(season,m[0])||++count>10)continue;
+     const from=pos+m.index,to=from+m[0].length,b=document.createElement('button');
+     b.type='button';b.style.cssText='display:block;background:none;border:0;padding:4px 0;color:inherit;font:inherit;text-decoration:underline;text-align:left';
+     b.textContent='“'+m[0]+'” — '+(multi?(ln+1)+' নম্বর লাইন, ':'')+w+' নম্বর শব্দ';
+     b.onclick=()=>{el.focus();el.setSelectionRange(from,to)};
+     note.appendChild(b);
+    }
+    pos+=line.length+1;
+   });
+   el.setAttribute('aria-invalid','true');
   return {season,found};
  }
  document.addEventListener('input',e=>{const el=e.target;if(el&&el.matches?.('#tgT,[data-wk],[data-day],[data-btext]'))check(el)},true);
@@ -7249,6 +7264,78 @@ html body article.gkp-card .item-info>.row:last-child{display:flex!important;fle
 html body article.gkp-card .item-info>.row:last-child>span{display:flex;gap:8px;flex:1}
 html body article.gkp-card .item-info>.row:last-child>span>button:first-child{flex:1}
 </style>
+<script id="gk-fast-paste">
+function gkFast(e){
+ const box=e.target.closest?e.target.closest('.rich-canvas'):e.target.parentElement?.closest('.rich-canvas');
+ const dt=e.clipboardData||e.dataTransfer;
+ const text=(dt&&dt.getData('text/plain'))||e.data;
+ if(!box||!text||(e.type==='beforeinput'&&(!e.cancelable||text.length<500||!/^insert(Text|FromPaste|ReplacementText)$/.test(e.inputType))))return;
+ e.preventDefault();e.stopPropagation();
+ const html=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r?\n/g,'<br>').replace(/  /g,' &nbsp;');
+ const sel=getSelection();
+ if(text.length<2000||!sel.rangeCount||!box.contains(sel.anchorNode)){document.execCommand('insertHTML',false,html);return}
+ if(window.__gkPasting)return;window.__gkPasting=true;
+ box.spellcheck=false;
+ const range=sel.getRangeAt(0);range.deleteContents();
+ const mark=document.createTextNode('');range.insertNode(mark);
+ const parts=text.split(/(\r?\n)/).flatMap(p=>/^\r?\n$/.test(p)?[null]:(p.match(/[\s\S]{1,400}(\s|$)|[\s\S]{1,400}/g)||[]));
+ const ov=document.createElement('div');
+ ov.style.cssText='position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25)';
+ const card=document.createElement('div');
+ card.style.cssText='background:#7656d6;color:#fff;padding:18px 26px;border-radius:14px;font-weight:700;text-align:center';
+ ov.appendChild(card);document.body.appendChild(ov);
+ const start=Date.now();let n=0,pct=0;
+ const show=()=>{card.textContent='Pasting…'};
+ show();const tick=setInterval(show,500);
+ const done=()=>{clearInterval(tick);ov.remove();window.__gkPasting=false};
+ const step=()=>{
+  try{
+   if(!mark.isConnected){done();return}
+   const frag=document.createDocumentFragment();
+   for(const end=parts.length;n<end;n++)frag.appendChild(parts[n]===null?document.createElement('br'):document.createTextNode(parts[n].replace(/  /g,' \u00a0')));
+   mark.parentNode.insertBefore(frag,mark);
+   pct=Math.round(n/(parts.length||1)*100);show();
+   if(n<parts.length){setTimeout(step,30);return}
+   const r=document.createRange();r.setStartBefore(mark);r.collapse(true);sel.removeAllRanges();sel.addRange(r);
+   done();box.dispatchEvent(new Event('input',{bubbles:true}));
+  }catch(err){done();console.warn('Paste failed',err)}
+ };
+ setTimeout(step,60);
+}
+document.addEventListener('paste',gkFast,true);
+document.addEventListener('beforeinput',gkFast,true);
+</script>
+<script id="gk-autosave-flush">
+(()=>{
+ const flush=()=>{
+  if(!window.gkEditorDirty||!window.saveEditor||!document.querySelector('.rich-canvas'))return;
+  try{window.saveEditor(false)}catch(err){console.warn('Auto save failed',err)}
+ };
+ document.addEventListener('click',flush,true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+ window.addEventListener('pagehide',flush);
+ setInterval(flush,5000);
+})();
+</script>
+<script id="gk-paste-button">
+(()=>{
+ const b=document.createElement('button');b.type='button';b.textContent='📋 Paste';b.hidden=true;
+ b.style.cssText='position:fixed;right:14px;bottom:90px;z-index:19000;background:#7656d6;color:#fff;border:0;border-radius:22px;padding:11px 18px;font-weight:700';
+ document.body.appendChild(b);
+ const box=()=>[...document.querySelectorAll('.rich-canvas')].find(x=>x.getClientRects().length);
+ setInterval(()=>{b.hidden=!box()},600);
+ b.addEventListener('pointerdown',e=>e.preventDefault());
+ b.onclick=async()=>{
+  const el=box();if(!el)return;
+  let t='';
+  try{t=await navigator.clipboard.readText()}catch(err){alert('Clipboard পড়ার অনুমতি পাওয়া যায়নি। Permission দিয়ে আবার চাপুন।');return}
+  if(!t)return;
+  const sel=getSelection();
+  if(!sel.rangeCount||!el.contains(sel.anchorNode)){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);sel.removeAllRanges();sel.addRange(r)}
+  gkFast({type:'paste',target:el,clipboardData:{getData:()=>t},preventDefault(){},stopPropagation(){}});
+ };
+})();
+</script>
 </body>
 <script id="gk-stepwise-page-history-v5">
 (function(){
