@@ -6874,14 +6874,14 @@ html body .gk-ob-pick input[type=file]{position:absolute;inset:0;width:100%;heig
  const NAME={grisma:'গ্রীষ্ম',barsha:'বর্ষা',sharat:'শরৎ',hemanta:'হেমন্ত',sheet:'শীত',bashanta:'বসন্ত'};
  /* word : the seasons it belongs to. Add more lines here when needed. */
  const WORDS=[
-  ['grisma','গ্রীষ্ম গ্রীষ্মকাল বৈশাখ বৈশাখী জ্যৈষ্ঠ কালবৈশাখী দাবদাহ তপ্ত কৃষ্ণচূড়া কাঁঠাল লিচু তরমুজ summer'],
-  ['barsha','বর্ষা বর্ষাকাল আষাঢ় শ্রাবণ বৃষ্টি বাদল কদম monsoon rainy'],
-  ['sharat','শরৎ শরত ভাদ্র আশ্বিন কাশ কাশফুল শিউলি শারদ শারদীয় autumn'],
+  ['grisma','গ্রীষ্ম গ্রীষ্মকাল বৈশাখ বৈশাখী জ্যৈষ্ঠ কালবৈশাখী দাবদাহ তপ্ত লিচু summer'],
+  ['barsha','বর্ষা বর্ষাকাল আষাঢ় শ্রাবণ কদম monsoon rainy'],
+  ['sharat','শরৎ শরত ভাদ্র আশ্বিন কাশ কাশফুল শারদ শারদীয় autumn'],
   ['hemanta','হেমন্ত কার্তিক অগ্রহায়ণ নবান্ন'],
-  ['sheet','শীত শীতকাল পৌষ মাঘ কুয়াশা কম্বল সোয়েটার খেজুর winter'],
-  ['bashanta','বসন্ত ফাল্গুন চৈত্র কোকিল পলাশ শিমুল ফাগুন'],
-  ['grisma bashanta','আম'],['barsha sharat','মেঘ'],['sharat hemanta sheet','শিশির'],['hemanta sheet','পিঠা']
- ];
+  ['sheet','শীত শীতকাল পৌষ মাঘ winter'],
+  ['bashanta','বসন্ত ফাল্গুন চৈত্র ফাগুন'],
+  ['bashanta grisma barsha','আম'],['grisma','জারুল সোনালু'],['barsha','কেয়া'],['barsha sharat','পদ্ম শাপলা'],['sharat','দোলনচাঁপা দুর্গাপূজা'],['sheet','সরিষা ডালিয়া'],['barsha sharat','মেঘ'],['sharat hemanta sheet','শিশির'],['hemanta sheet','পিঠা কুয়াশা'],['grisma barsha sharat','বৃষ্টি'],['barsha sharat','বাদল'],['sharat hemanta','শিউলি'],['hemanta sheet','কম্বল সোয়েটার'],['grisma hemanta sheet','খেজুর'],['bashanta grisma','কোকিল কৃষ্ণচূড়া তরমুজ'],['grisma barsha','কাঁঠাল'],['sheet bashanta','পলাশ শিমুল']
+];
  const n=t=>String(t||'').normalize('NFC').toLowerCase();
  const SUFFIX=new Set(['','র','ের','ে','য়','য়ের','তে','েতে','কে','টা','টি','টুকু','ও','ই','েই','েও','রই','েরই','গুলো','গুলি','কাল','ী'].map(n));
  const MAP=[];WORDS.forEach(([ok,list])=>list.split(' ').forEach(w=>MAP.push([n(w),ok.split(' ')])));
@@ -6902,7 +6902,7 @@ html body .gk-ob-pick input[type=file]{position:absolute;inset:0;width:100%;heig
   if(el.dataset.day!==undefined||el.hasAttribute('data-btext'))return subSeason();
  }
  function check(el){
-  const season=seasonOf(el);if(!season)return null;
+  const season=seasonOf(el);if(!season||!NAME[season])return null;
   let found=null;
   for(const line of el.value.split('\n')){found=wrong(season,line);if(found)break}
   let note=el.nextElementSibling?.classList.contains('gk-season-warn')?el.nextElementSibling:null;
@@ -6914,9 +6914,9 @@ html body .gk-ob-pick input[type=file]{position:absolute;inset:0;width:100%;heig
     let w=0;
     for(const m of line.matchAll(/[\u0980-\u09ffa-zA-Z\u200c\u200d]+/g)){
      w++;if(!wrong(season,m[0])||++count>10)continue;
-     const from=pos+m.index,to=from+m[0].length,b=document.createElement('button');
+     const hit=wrong(season,m[0]),from=pos+m.index,to=from+m[0].length,b=document.createElement('button');
      b.type='button';b.style.cssText='display:block;background:none;border:0;padding:4px 0;color:inherit;font:inherit;text-decoration:underline;text-align:left';
-     b.textContent='“'+m[0]+'” — '+(multi?(ln+1)+' নম্বর লাইন, ':'')+w+' নম্বর শব্দ';
+     b.textContent='“'+m[0]+'” — '+(multi?(ln+1)+' নম্বর লাইন, ':'')+w+' নম্বর শব্দ ('+hit.ok.map(k=>NAME[k]).join('/')+' ঋতুর)';
      b.onclick=()=>{el.focus();el.setSelectionRange(from,to)};
      note.appendChild(b);
     }
