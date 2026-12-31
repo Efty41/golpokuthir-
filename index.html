@@ -655,6 +655,23 @@ html body .gk-ov-chars .character-personality p{display:-webkit-box;-webkit-line
 html body :is(.gk-am-banner-display,.gk-work-banner):not(#x):not(#y){width:100%!important;aspect-ratio:16/6!important;height:auto!important;min-height:0!important;max-height:none!important;padding-top:0!important;padding-bottom:0!important;background-size:cover!important;background-position:center!important}
 html body .gk-am-banner-display:not(#x):not(#y)>:is(img,.gk-am-cover-placeholder){width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important;object-position:center!important}
 </style>
+<style id="gk-cover-fix">
+/* My Library: full 2:3 cover, no title or circles on top of artwork */
+html body:not(#x):not(#y) .item-card .cover:is(.has-cover,[style*="url("]){aspect-ratio:2/3!important;height:auto!important;min-height:0!important;max-height:none!important;background-size:cover!important;background-position:center!important}
+html body:not(#x):not(#y) .item-card .cover:is(.has-cover,[style*="url("])>span:not([class]){display:none!important}
+html body:not(#x):not(#y) .item-card .cover:is(.has-cover,[style*="url("])::before,html body:not(#x):not(#y) .item-card .cover:is(.has-cover,[style*="url("])::after{display:none!important}
+/* Home shelves: artwork on top, title in its own strip below */
+html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("]){aspect-ratio:100/190!important;height:auto!important;padding:0 2px 2px!important;background-size:100% auto!important;background-position:top center!important;background-repeat:no-repeat!important;background-color:transparent!important;box-shadow:none!important;color:var(--text)!important;text-shadow:none!important}
+html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("])::before,html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("])::after{display:none!important}
+html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("])>.home-cover-tag{display:block!important;align-self:flex-start;order:0;margin:8px 0 auto 9px!important;text-shadow:none!important}
+html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("])>small{display:block!important;order:1;width:100%;margin:0 0 2px!important;padding:0!important;border:0!important;background:none!important;color:var(--muted)!important;text-shadow:none!important;font-size:10px!important;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .home-cover>small{order:1}html body .home-cover>b{order:2}
+html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("]){aspect-ratio:auto!important;padding-top:150%!important}
+html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("])>.home-cover-tag{position:absolute;top:0;left:0;margin:8px 0 0 9px!important;color:#fff!important;background:#16130dcc!important}
+html body:not(#x):not(#y) .home-cover:is(.has-cover,[style*="url("])>b{color:var(--text)!important;text-shadow:none!important;background:none!important;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important;order:2;flex:none}
+/* Manage Work chapter cards: full 2:3 cover */
+html body .gk-am-chapter-grid .gk-am-chapter-cover:not(#x):not(#y){aspect-ratio:2/3!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important}
+</style>
 </head>
 <body>
 <section id="splashScreen" class="splash" data-no-translate>
@@ -7228,14 +7245,15 @@ function run(roots){
   if(p&&p.id==='pageTitle'&&state.page==='Stories'){const h=bn?'আমার গল্প':'My Stories';if(s!==h)n.nodeValue=h;continue}
   const inReader=gkReading()&&p&&p.closest('#pageContent,#pageTitle'),use=inReader?gkGet('gkReaderLang')==='bn':bn;
   if(!s||!p||p.closest('script,style,textarea,[contenteditable="true"],.reader article,.reader-paper article')||mine.has(s))continue;
-  let t=s.replace(/\bSynopsis\b/g,'Summary');
+  let t=s.replace(/\bSynopsis( \/ Description)?\b/g,'Summary');
+  if(!use)t=t.replace(/\bsynopsis\b/g,'summary');
   if(use){t=t==='Summary'?'সারসংক্ষেপ':t==='Edit Summary'?'সারসংক্ষেপ সম্পাদনা':one(t);if(t.includes(' · '))t=t.split(' · ').map(one).join(' · ')}
   if(t!==s){if(use)n._en=s.replace(/\bSynopsis\b/g,'Summary');n.nodeValue=n.nodeValue.replace(s,()=>t)}
   else if(!use&&n._en){n.nodeValue=n._en;n._en=null}
  }
  let btn=document.getElementById('gkReaderTr');
  if(gkReading()){if(!btn){btn=document.createElement('button');btn.id='gkReaderTr';btn.type='button';btn.setAttribute('data-no-translate','');btn.onclick=()=>{gkSet('gkReaderLang',gkGet('gkReaderLang')==='bn'?'en':'bn');render()};document.body.append(btn)}const l=gkGet('gkReaderLang')==='bn'?'English':'বাংলা';if(btn.textContent!==l)btn.textContent=l}else if(btn)btn.remove();
- document.querySelectorAll('input[placeholder],textarea[placeholder],[data-placeholder]').forEach(e=>{['placeholder','data-placeholder'].forEach(k=>{const v=e.getAttribute(k);if(bn&&D[v])e.setAttribute(k,D[v])})});
+ document.querySelectorAll('input[placeholder],textarea[placeholder],[data-placeholder]').forEach(e=>{['placeholder','data-placeholder'].forEach(k=>{const v=e.getAttribute(k);if(bn&&D[v])e.setAttribute(k,D[v]);else if(!bn&&v&&/synopsis/i.test(v))e.setAttribute(k,v.replace(/Synopsis/g,'Summary').replace(/synopsis/g,'summary'))})});
 }
 window.gkReading=()=>/Reader|Reading|Read View/i.test(state.page||'')||!!document.querySelector('#pageContent .reader, #pageContent .reader-paper, #pageContent .gk-read-content, #pageContent .reader-heading');
 /* sidebar: Leaderboard ও Level পেজের highlight */
@@ -7417,6 +7435,19 @@ document.addEventListener('beforeinput',gkFast,true);
  let timer;const run=()=>{clearTimeout(timer);timer=setTimeout(()=>{forms();paint()},120)};
  new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
 })();
+</script>
+<script id="gk-genre-short">
+(()=>{const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('bn',{granularity:'grapheme'}):null;
+const cut=t=>(seg?Array.from(seg.segment(t),x=>x.segment):Array.from(t)).slice(0,3).join('');
+let queued=false;
+const run=()=>{queued=false;document.querySelectorAll('.home-cover>small').forEach(e=>{
+if(e.dataset.full===undefined)e.dataset.full=e.textContent;const full=e.dataset.full;
+if(e.textContent!==full)e.textContent=full;e.title=full;
+const p=full.split(/\s*[·,\/|]\s*/).filter(Boolean);
+if(p.length>1&&e.scrollWidth>e.clientWidth)e.textContent=p.map(cut).join(' · ')})};
+const later=()=>{if(!queued){queued=true;requestAnimationFrame(run)}};
+new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
+addEventListener('resize',later);later()})();
 </script>
 </body>
 <script id="gk-stepwise-page-history-v5">
