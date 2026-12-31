@@ -50,7 +50,10 @@
   if(overlay()&&to<idx){closeTop();skip++;go(idx-to);setTimeout(button,100);return}
   if(to<0){push({gkNav:0},'');idx=0;leaveDialog();return}
   if(window.gkEditorDirty&&window.saveEditor)window.saveEditor(false);
-  record();idx=to;show(views[idx]);
+  record();idx=to;
+  const a=app(),v=views[idx];
+  if(a.page==='Settings'&&a.settingsSection&&!(v&&v.page==='Settings'&&!v.settingsSection))views[idx]=Object.assign(snap(),{settingsSection:''});
+  show(views[idx]);
  },true);
  function act(){
   if(restoring)restoring=0;acted=true;
@@ -11155,12 +11158,14 @@ function toSide(){const from=side.from;side=null;hide();if(state.page!==from){st
 function leave(){const o=document.getElementById('gklBoard');if(o&&o._up)return o._up();const had=history.state&&history.state.gklOpen;hide();if(had){skip=true;setTimeout(()=>skip=false,600);try{history.back()}catch(e){}}if(side&&side.dest==='overlay'){side=null;bar().classList.add('open')}}
 window.__gkBack=e=>{const stop=()=>e.stopImmediatePropagation(),open=document.getElementById('gklBoard');
  if(skip){skip=false;return stop()}
+ if(state.page==='Settings'&&!open)side=null; /* Settings: Back goes up one level, never reopens the menu */
  if(window.__gkFwd){window.__gkFwd=false;return stop()}
  if(open&&open._up){stop();window.__gkFwd=true;history.forward();return open._up()}
  if(side&&side.dest==='overlay'&&open){stop();return toSide()}
  if(side&&side.dest!=='overlay'&&!open&&key()===side.dest){side=null;setTimeout(()=>bar().classList.add('open'),80);return}
  if(open){stop();return hide()}};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#sidebar [data-page],#sidebar [data-gkl]');if(!b)return;const from=state.page;
+ if(b.dataset.page==='Settings')state.settingsSection=''; /* menu always opens the Settings list */
  setTimeout(()=>{const over=!!document.getElementById('gklBoard');side={from,dest:over?'overlay':key()};if(!over)try{history.pushState(route(),'')}catch(e){}},60)},true);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('gklBoard'))leave()});
 const S={pearl:'M0-6a6 6 0 1 0 .1 0z',leaf:'M0-9C8-5 7 4 0 9-7 4-8-5 0-9z',gem:'M-5-5H5L8-1 0 9-8-1z',star:'M0-9l2.6 5.8 6.4.7-4.8 4.3 1.4 6.3L0 3.9l-5.6 3.2 1.4-6.3L-9-3.5l6.4-.7z',petal:'M0-10C6-4 6 3 0 7-6 3-6-4 0-10z',flame:'M1-10C2-4 8-2 6 4 5 9-5 9-6 4-7 0-3-1-3-5 0-4 0-2 0 0 3-3 2-7 1-10z',drop:'M0-10C3-4 6-1 6 3a6 6 0 0 1-12 0c0-4 3-7 6-13z',heart:'M0 8C-13-1-6-11 0-4 6-11 13-1 0 8z',crystal:'M0-10L5-4V5L0 10-5 5V-4z',moon:'M3-8a9 9 0 1 0 5 13A8 8 0 0 1 3-8z',ray:'M-2 6L0-11 2 6z',wave:'M-9 1Q-5-8 1-3T9-3Q7 7-1 4T-9 1z',hex:'M-4-7h8l4 7-4 7h-8l-4-7z',spark:'M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10z',wing:'M-6 8C-8-2 0-9 8-10 7-6 5-5 3-4L7-3C5 0 3 1 0 1L3 3C0 6-2 6-6 8z',flower:'M0 0C-7-3-3-11 0-6 3-11 7-3 0 0C3-7 11-3 6 0 11 3 3 7 0 0C7 3 3 11 0 6-3 11-7 3 0 0C-3 7-11 3-6 0-11-3-3-7 0 0z',crown:'M-10 7V-6L-5-1 0-10 5-1 10-6V7z',sun:'M-9 4a9 9 0 0 1 18 0zM-10 6h20v2h-20zM-1-10h2v4h-2zM-9-6l2-1 2 3-2 1zM9-6l-2-1-2 3 2 1z',pen:'M9-10C-2-9-7-2-6 6L-9 10-7 10-3 5C5 4 9-2 9-10z',plume:'M-1 10C0 0-2-6-8-6-6-11 0-8 1-2 1-9 4-11 8-10 5-8 3-4 3 0 5-3 8-3 9-2 5-1 2 3 1 10z',cloud:'M-7 1a4 4 0 0 1 1-8 6 6 0 0 1 11 1 4 4 0 0 1 2 7zM-6 4l-2 5h2l2-5zM0 4l-2 5h2l2-5zM6 4L4 9h2l2-5z',lotus:'M0-9C4-4 4 1 0 5-4 1-4-4 0-9zM-10-3C-4-3-1 1 0 6-6 7-10 3-10-3zM10-3C4-3 1 1 0 6 6 7 10 3 10-3z',peacock:'M0-10C8-8 8 4 1 6V10h-2V6C-8 4-8-8 0-10zM0-6C-5-4-4 2 0 3 4 2 5-4 0-6z',full:'M0-9a9 9 0 1 0 .1 0zM-3-4a2 2 0 1 0 .1 0zM3 1a2.500 2.500 0 1 0 .1 0z',inf:'M-9 0C-9-7-3-6 0 0S9 7 9 0 3-6 0 0-9 7-9 0zM-6 0C-6 3-3 2-1.500 0-3-2-6-3-6 0zM6 0C6-3 3-2 1.500 0 3 2 6 3 6 0z'};
